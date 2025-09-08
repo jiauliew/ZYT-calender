@@ -45,20 +45,20 @@
       cursor: pointer;
       width: 40px;
       height: 40px;
-      border-radius: 50%;         
+      border-radius: 50%;
       border: none;
       background: #ff9f80;
       color: white;
-      font-size: 20px;            
-      font-weight: bold;          
-      display: flex;              
+      font-size: 20px;
+      font-weight: bold;
+      display: flex;
       justify-content: center;
       align-items: center;
       box-shadow: 0 3px 6px rgba(0,0,0,0.2);
       transition: background 0.2s, transform 0.15s;
     }
     .arrow:hover {
-      background: #ff7043;        
+      background: #ff7043;
       transform: scale(1.1);
     }
     .calendar {
@@ -80,11 +80,9 @@
       justify-content: center;
       align-items: center;
       transition: transform 0.15s ease, background 0.2s;
+      white-space: pre-line;
     }
-    .day:hover {
-      background: #fff3e0;
-      transform: scale(1.05);
-    }
+    .day:hover { background: #fff3e0; transform: scale(1.05); }
     .past { color: #bbb; }
     .today { border: 3px solid #ffb347; }
     .day.weekend {
@@ -92,9 +90,7 @@
       color: #e65100;
       font-weight: bold;
     }
-    .day.weekend:hover {
-      background: #ffe0b2;
-    }
+    .day.weekend:hover { background: #ffe0b2; }
     .weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -106,9 +102,7 @@
       position: relative;
     }
     .weekdays div:first-child,
-    .weekdays div:last-child {
-      color: #ff7043;
-    }
+    .weekdays div:last-child { color: #ff7043; }
     .modal {
       display: none;
       position: fixed;
@@ -155,10 +149,7 @@
       cursor: pointer;
       transition: background 0.2s, transform 0.15s;
     }
-    .modal button:hover {
-      background: #ff9800;
-      transform: scale(1.05);
-    }
+    .modal button:hover { background: #ff9800; transform: scale(1.05); }
   </style>
 </head>
 <body>
@@ -188,12 +179,10 @@
     </div>
   </div>
 
-  <!-- Firebase SDK -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    // 你的 Firebase 配置
+  <!-- Firebase SDK (Compat 版本，支持 GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyCK_MdtJTFkHSbCPwXvEVyvX190J2cZ6OM",
       authDomain: "zyt-calender.firebaseapp.com",
@@ -205,8 +194,8 @@
       measurementId: "G-ZNHFHCXYKS"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
     const startDate = new Date(2025, 8, 1);
     const endDate = new Date(2026, 0, 31);
@@ -216,15 +205,11 @@
     let currentMonth = today.getMonth();
     let currentYear = today.getFullYear();
 
-    async function loadCourses() {
-      const snapshot = await get(child(ref(db), "courses"));
-      if (snapshot.exists()) {
-        courses = snapshot.val();
-      } else {
-        courses = {};
-      }
+    // 监听 Firebase 数据（实时同步）
+    db.ref("courses").on("value", (snapshot) => {
+      courses = snapshot.val() || {};
       renderCalendar(currentYear, currentMonth);
-    }
+    });
 
     function renderCalendar(year, month) {
       const container = document.getElementById("calendar-container");
@@ -233,8 +218,7 @@
 
       const firstDay = new Date(year, month, 1).getDay();
       for (let i = 0; i < firstDay; i++) {
-        const empty = document.createElement("div");
-        container.appendChild(empty);
+        container.appendChild(document.createElement("div"));
       }
 
       const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -264,10 +248,7 @@
     function prevMonth() {
       if (currentYear > startDate.getFullYear() || (currentYear === startDate.getFullYear() && currentMonth > startDate.getMonth())) {
         currentMonth--;
-        if (currentMonth < 0) {
-          currentMonth = 11;
-          currentYear--;
-        }
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
         renderCalendar(currentYear, currentMonth);
       }
     }
@@ -275,10 +256,7 @@
     function nextMonth() {
       if (currentYear < endDate.getFullYear() || (currentYear === endDate.getFullYear() && currentMonth < endDate.getMonth())) {
         currentMonth++;
-        if (currentMonth > 11) {
-          currentMonth = 0;
-          currentYear++;
-        }
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
         renderCalendar(currentYear, currentMonth);
       }
     }
@@ -297,14 +275,9 @@
     function saveCourse() {
       const text = document.getElementById("courseInput").value;
       courses[selectedDate] = text;
-
-      // 保存到 Firebase
-      set(ref(db, "courses/" + selectedDate), text);
+      db.ref("courses/" + selectedDate).set(text); // 保存到 Firebase
       closeModal();
-      renderCalendar(currentYear, currentMonth);
     }
-
-    loadCourses();
   </script>
 </body>
 </html>
